@@ -3,6 +3,10 @@ import type { Product } from '@/types';
 import ProductDetailClient from './ProductDetailClient';
 import { Metadata } from 'next';
 
+// 产品详情页 ISR 缓存 2 周（1209600 秒）；更新内容后可通过
+// POST /api/revalidate 按 slug 立即清缓存（type=product）
+export const revalidate = 1209600;
+
 // 生成元数据
 export async function generateMetadata({ params }: { params: Promise<{ slug: string[] }> }): Promise<Metadata> {
   const { slug } = await params;

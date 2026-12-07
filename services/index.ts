@@ -274,12 +274,12 @@ export const productService = {
     }
   },
 
-  // 根据分类查询产品 - GET /v1/products/category/{category}
-  async getProductsByCategory(category: string, page: number = 0, size: number = 12): Promise<ProductListResponse> {
+  // 根据分类查询产品 - GET /v1/products/category?slug=&page=&size=&sortBy=&direction=（slug 为全路径可含 /，走查询参数）
+  async getProductsByCategory(category: string, page: number = 0, size: number = 12, sortBy = 'createdAt', direction = 'DESC'): Promise<ProductListResponse> {
     try {
       const apiResult: ApiResult<ProductListResponse> = await apiClient.get(
-        `${API_ENDPOINTS.PRODUCTS}/category/${category}`,
-        { params: { page, size } }
+        `${API_ENDPOINTS.PRODUCTS}/category`,
+        { params: { slug: category, page, size, sortBy, direction } }
       );
       
       if (apiResult.code !== 200 || !apiResult.data) {
@@ -2172,7 +2172,7 @@ export interface Attachment {
 }
 
 // 订单状态
-export type OrderStatus = 'CREATED' | 'CONFIRMED' | 'PRODUCING' | 'READY_TO_SHIP' | 'SHIPPED' | 'DELIVERED' | 'COMPLETED' | 'CANCELLED' | 'REFUNDED';
+export type OrderStatus = 'CREATED' | 'CONFIRMED' | 'PRODUCING' | 'READY_TO_SHIP' | 'SHIPPED' | 'DELIVERED' | 'RECEIVED' | 'COMPLETED' | 'COMMISSION_SETTLED' | 'CANCELLED' | 'REFUNDED';
 
 // 支付状态
 export type PaymentStatus = 'PENDING' | 'PAID' | 'PARTIALLY_PAID' | 'REFUNDED' | 'FAILED';

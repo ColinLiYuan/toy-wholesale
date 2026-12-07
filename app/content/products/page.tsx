@@ -52,11 +52,11 @@ export default function ProductsPage() {
       
       setProducts(filteredProducts);
       setPagination({
-        currentPage: response.currentPage ?? 0,
+        currentPage: response.number ?? page,
         totalPages: response.totalPages ?? 0,
         totalElements: response.totalElements ?? 0,
-        hasNext: response.hasNext ?? false,
-        hasPrevious: response.hasPrevious ?? false,
+        hasNext: response.hasNext ?? (typeof response.last === 'boolean' ? !response.last : false),
+        hasPrevious: response.hasPrevious ?? (typeof response.first === 'boolean' ? !response.first : false),
       });
     } catch (err) {
       console.error('Fetch products error:', err);

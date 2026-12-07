@@ -99,9 +99,11 @@ export interface Gallery {
 }
 
 // API 响应数据结构 - Spring Page<T>
+// 注意:Spring PageImpl 的 JSON 字段是 number(0-based 页码)/first/last,
+// 没有 currentPage/hasNext/hasPrevious —— 不要读后三者
 export interface ProductListResponse {
   content: Product[];
-  currentPage: number;  // number
+  number?: number;      // 0-based 当前页码(Spring Page JSON 字段)
   pageSize: number;     // number
   totalElements: number;
   totalPages: number;
@@ -478,7 +480,9 @@ export type OrderStatus =
   | 'READY_TO_SHIP'  // 待发货
   | 'SHIPPED'        // 已发货
   | 'DELIVERED'      // 已送达
+  | 'RECEIVED'       // 已收货
   | 'COMPLETED'      // 已完成
+  | 'COMMISSION_SETTLED' // 已结算佣金
   | 'CANCELLED'      // 已取消
   | 'REFUNDED';      // 已退款
 

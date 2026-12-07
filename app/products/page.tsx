@@ -34,11 +34,20 @@ export const metadata: Metadata = {
 export default async function ProductsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ category?: string; page?: string }>;
+  searchParams: Promise<{ category?: string; page?: string; sort?: string }>;
 }) {
   const params = await searchParams;
   const categoryParam = params.category || 'all';
   const pageNum = parseInt(params.page || '0');
+  const sortParam = params.sort || 'newest';
+
+  // 排序下拉 → 后端排序参数（sortBy 为 Product 实体字段名）
+  const SORT_MAP: Record<string, { sortBy: string; direction: string }> = {
+    newest: { sortBy: 'createdAt', direction: 'DESC' },
+    name_asc: { sortBy: 'title', direction: 'ASC' },
+    name_desc: { sortBy: 'title', direction: 'DESC' },
+  };
+  const sort = SORT_MAP[sortParam] || SORT_MAP.newest;
 
   let products: Product[] = [];
   let pagination = {
@@ -53,15 +62,15 @@ export default async function ProductsPage({
     let response: ProductListResponse;
 
     if (categoryParam !== 'all' && categoryParam) {
-      response = await productService.getProductsByCategory(categoryParam, pageNum, 12);
+      response = await productService.getProductsByCategory(categoryParam, pageNum, 12, sort.sortBy, sort.direction);
     } else {
-      response = await productService.getProducts(pageNum, 12);
+      response = await productService.getProducts(pageNum, 12, sort.sortBy, sort.direction);
     }
 
     if (response && response.content) {
       products = response.content;
       pagination = {
-        currentPage: response.currentPage ?? 0,
+        currentPage: pageNum,
         totalPages: response.totalPages ?? 0,
         totalElements: response.totalElements ?? 0,
         hasNext: response.hasNext ?? false,

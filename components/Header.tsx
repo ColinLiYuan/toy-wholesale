@@ -36,7 +36,7 @@ export default function Header() {
 
   const navItems = [
     { href: '/', label: 'Home' },
-    { href: '/products', label: 'Bulk Orders' },
+    { href: '/products', label: 'Products' },
     { href: '/showroom', label: 'Showroom' },
     { href: '/oem-odm', label: 'OEM/ODM Service' },
     { href: '/about', label: 'About Us' },
