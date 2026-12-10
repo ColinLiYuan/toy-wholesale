@@ -64,6 +64,54 @@ export interface Product {
   productSkus?: ProductSku[];
   specifications?: ProductSpecification[];  // 规格（独立表）
   galleries?: Gallery[];  // 产品相册（从后端直接获取）
+  variants?: ProductVariant[];  // 产品型号（一个产品 × N 个型号）
+  documents?: ProductDocument[];  // 产品文档（datasheet/尺寸图/CAD/证书）
+}
+
+// 产品型号（前台型号表按产品类型动态列）
+export interface ProductVariant {
+  id?: number;
+  productId?: number;
+  series: string;
+  modelCode: string;
+  modelName?: string;
+  isConfigurable?: boolean;
+  productType?: string;  // VALVE 阀 / PUMP 泵 / MOTOR 马达
+  displacementCc?: number;
+  maxSpeedRpm?: number;
+  maxTorqueNm?: number;
+  pressureRatedMpa?: number;
+  pressureMaxMpa?: number;
+  flowMaxLpm?: number;
+  weightKg?: number;
+  mounting?: string;
+  shaft?: string;
+  port?: string;
+  coilVoltage?: string;
+  spoolFunction?: string;
+  notes?: string;
+  status?: string;
+  sortOrder?: number;
+  extraSpecs?: string;
+}
+
+// 产品文档（前台 Downloads/Dimensions 标签页）
+export interface ProductDocument {
+  id?: number;
+  productId?: number;
+  variantId?: number;
+  docType: string;  // DATASHEET / DIMENSION / CAD / CERTIFICATE
+  title: string;
+  language?: string;
+  fileName?: string;
+  fileKey?: string;
+  fileSize?: number;
+  fileType?: string;
+  version?: string;
+  visibility?: string;
+  sortOrder?: number;
+  status?: string;
+  fileUrl?: string;
 }
 
 // 产品相册类型别名（用于向后兼容）

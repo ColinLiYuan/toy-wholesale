@@ -43,6 +43,12 @@ export default function ProductDetailClient({ initialProduct, error, productSlug
   // 颜色码 → 颜色名：优先取字典（商户在「字典管理」中配置），失败回退本地常量
   const [colorMap, setColorMap] = useState<Record<string, string>>(FALLBACK_COLOR_MAP);
 
+  // 产品页 Tabs：Overview / Models & Specs / Dimensions / Downloads
+  const [activeTab, setActiveTab] = useState<'overview' | 'models' | 'dimensions' | 'downloads'>('overview');
+  const variants = product?.variants || [];
+  const documents = product?.documents || [];
+  const hasTabs = variants.length > 0 || documents.length > 0;
+
   useEffect(() => {
     const apiBaseUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
     const siteId = process.env.NEXT_PUBLIC_SITE_ID || '';
@@ -254,6 +260,33 @@ export default function ProductDetailClient({ initialProduct, error, productSlug
         </div>
       </div>
 
+      {/* Tabs（有型号或文档数据时显示） */}
+      {hasTabs && (
+        <div className="max-w-7xl mx-auto px-6 lg:px-8 pt-8">
+          <div className="flex gap-1 border-b border-gray-200 overflow-x-auto">
+            <button onClick={() => setActiveTab('overview')} className={`px-5 py-3 text-sm font-semibold border-b-2 -mb-px transition-colors whitespace-nowrap ${activeTab === 'overview' ? 'border-gray-900 text-gray-900' : 'border-transparent text-gray-500 hover:text-gray-800'}`}>
+              Overview
+            </button>
+            {variants.length > 0 && (
+              <button onClick={() => setActiveTab('models')} className={`px-5 py-3 text-sm font-semibold border-b-2 -mb-px transition-colors whitespace-nowrap ${activeTab === 'models' ? 'border-gray-900 text-gray-900' : 'border-transparent text-gray-500 hover:text-gray-800'}`}>
+                Models &amp; Specs
+              </button>
+            )}
+            {documents.some((d) => d.docType === 'DIMENSION') && (
+              <button onClick={() => setActiveTab('dimensions')} className={`px-5 py-3 text-sm font-semibold border-b-2 -mb-px transition-colors whitespace-nowrap ${activeTab === 'dimensions' ? 'border-gray-900 text-gray-900' : 'border-transparent text-gray-500 hover:text-gray-800'}`}>
+                Dimensions
+              </button>
+            )}
+            {documents.some((d) => d.docType !== 'DIMENSION') && (
+              <button onClick={() => setActiveTab('downloads')} className={`px-5 py-3 text-sm font-semibold border-b-2 -mb-px transition-colors whitespace-nowrap ${activeTab === 'downloads' ? 'border-gray-900 text-gray-900' : 'border-transparent text-gray-500 hover:text-gray-800'}`}>
+                Downloads
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {activeTab === 'overview' && (
       <div className="max-w-7xl mx-auto px-6 lg:px-8 py-12">
         {/* Product Detail Grid */}
         <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden mb-8">
@@ -542,6 +575,163 @@ export default function ProductDetailClient({ initialProduct, error, productSlug
           </div>
         ) : null}
       </div>
+      )}
+
+      {/* Models & Specs：型号表按产品类型（阀/泵/马达）动态列 */}
+      {activeTab === 'models' && variants.length > 0 && (
+        <div className="max-w-7xl mx-auto px-6 lg:px-8 py-12">
+          <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
+            <div className="p-6 lg:p-8">
+              <h3 className="text-lg font-bold text-gray-900 mb-6">Models &amp; Specifications</h3>
+              {(() => {
+                const firstType = variants.find((v) => v.productType)?.productType || '';
+                const col = (label: string) => label;
+                return (
+                  <div className="overflow-x-auto">
+                    <table className="min-w-full border border-gray-200">
+                      <thead>
+                        <tr className="bg-gray-50">
+                          {firstType === 'VALVE'
+                            ? ['Model Code', 'Series', 'Mounting', 'Port', 'Rated Pressure (MPa)', 'Max Pressure (MPa)', 'Max Flow (L/min)', 'Coil Voltage', 'Spool Function'].map((h) => (
+                                <th key={h} className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase border-b border-gray-200 whitespace-nowrap">{h}</th>
+                              ))
+                            : firstType === 'PUMP'
+                              ? ['Model Code', 'Series', 'Displacement (cc/rev)', 'Rated Pressure (MPa)', 'Max Pressure (MPa)', 'Max Flow (L/min)', 'Shaft', 'Weight (kg)'].map((h) => (
+                                  <th key={h} className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase border-b border-gray-200 whitespace-nowrap">{h}</th>
+                                ))
+                              : firstType === 'MOTOR'
+                                ? ['Model Code', 'Series', 'Displacement (cc/rev)', 'Max Speed (rpm)', 'Max Torque (Nm)', 'Rated Pressure (MPa)', 'Max Flow (L/min)', 'Shaft', 'Weight (kg)'].map((h) => (
+                                    <th key={h} className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase border-b border-gray-200 whitespace-nowrap">{h}</th>
+                                  ))
+                                : ['Model Code', 'Series', 'Model Name', 'Notes'].map((h) => (
+                                    <th key={h} className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase border-b border-gray-200 whitespace-nowrap">{h}</th>
+                                  ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {variants.map((v, i) => (
+                          <tr key={v.id ?? i} className={i % 2 === 0 ? 'bg-gray-50' : ''}>
+                            {firstType === 'VALVE' && (
+                              <>
+                                <td className="px-4 py-3 text-sm font-medium text-gray-900 whitespace-nowrap">{v.modelCode}</td>
+                                <td className="px-4 py-3 text-sm text-gray-600">{v.series}</td>
+                                <td className="px-4 py-3 text-sm text-gray-600">{v.mounting ?? '-'}</td>
+                                <td className="px-4 py-3 text-sm text-gray-600">{v.port ?? '-'}</td>
+                                <td className="px-4 py-3 text-sm text-gray-600">{v.pressureRatedMpa ?? '-'}</td>
+                                <td className="px-4 py-3 text-sm text-gray-600">{v.pressureMaxMpa ?? '-'}</td>
+                                <td className="px-4 py-3 text-sm text-gray-600">{v.flowMaxLpm ?? '-'}</td>
+                                <td className="px-4 py-3 text-sm text-gray-600">{v.coilVoltage ?? '-'}</td>
+                                <td className="px-4 py-3 text-sm text-gray-600">{v.spoolFunction ?? '-'}</td>
+                              </>
+                            )}
+                            {firstType === 'PUMP' && (
+                              <>
+                                <td className="px-4 py-3 text-sm font-medium text-gray-900 whitespace-nowrap">{v.modelCode}</td>
+                                <td className="px-4 py-3 text-sm text-gray-600">{v.series}</td>
+                                <td className="px-4 py-3 text-sm text-gray-600">{v.displacementCc ?? '-'}</td>
+                                <td className="px-4 py-3 text-sm text-gray-600">{v.pressureRatedMpa ?? '-'}</td>
+                                <td className="px-4 py-3 text-sm text-gray-600">{v.pressureMaxMpa ?? '-'}</td>
+                                <td className="px-4 py-3 text-sm text-gray-600">{v.flowMaxLpm ?? '-'}</td>
+                                <td className="px-4 py-3 text-sm text-gray-600">{v.shaft ?? '-'}</td>
+                                <td className="px-4 py-3 text-sm text-gray-600">{v.weightKg ?? '-'}</td>
+                              </>
+                            )}
+                            {firstType === 'MOTOR' && (
+                              <>
+                                <td className="px-4 py-3 text-sm font-medium text-gray-900 whitespace-nowrap">{v.modelCode}</td>
+                                <td className="px-4 py-3 text-sm text-gray-600">{v.series}</td>
+                                <td className="px-4 py-3 text-sm text-gray-600">{v.displacementCc ?? '-'}</td>
+                                <td className="px-4 py-3 text-sm text-gray-600">{v.maxSpeedRpm ?? '-'}</td>
+                                <td className="px-4 py-3 text-sm text-gray-600">{v.maxTorqueNm ?? '-'}</td>
+                                <td className="px-4 py-3 text-sm text-gray-600">{v.pressureRatedMpa ?? '-'}</td>
+                                <td className="px-4 py-3 text-sm text-gray-600">{v.flowMaxLpm ?? '-'}</td>
+                                <td className="px-4 py-3 text-sm text-gray-600">{v.shaft ?? '-'}</td>
+                                <td className="px-4 py-3 text-sm text-gray-600">{v.weightKg ?? '-'}</td>
+                              </>
+                            )}
+                            {!firstType && (
+                              <>
+                                <td className="px-4 py-3 text-sm font-medium text-gray-900 whitespace-nowrap">{v.modelCode}</td>
+                                <td className="px-4 py-3 text-sm text-gray-600">{v.series}</td>
+                                <td className="px-4 py-3 text-sm text-gray-600">{v.modelName ?? '-'}</td>
+                                <td className="px-4 py-3 text-sm text-gray-600">{v.notes ?? '-'}</td>
+                              </>
+                            )}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                );
+              })()}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Dimensions：尺寸图（DIMENSION 类型文档） */}
+      {activeTab === 'dimensions' && (
+        <div className="max-w-7xl mx-auto px-6 lg:px-8 py-12">
+          <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
+            <div className="p-6 lg:p-8">
+              <h3 className="text-lg font-bold text-gray-900 mb-6">Dimensions</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {documents.filter((d) => d.docType === 'DIMENSION').map((d, i) => (
+                  <div key={d.id ?? i} className="border border-gray-200 rounded-xl overflow-hidden">
+                    {d.fileUrl ? (
+                      <img src={d.fileUrl} alt={d.title} className="w-full h-auto" loading="lazy" />
+                    ) : (
+                      <div className="h-48 bg-gray-100 flex items-center justify-center text-gray-400">No preview</div>
+                    )}
+                    <div className="p-4">
+                      <p className="text-sm font-semibold text-gray-900">{d.title}</p>
+                      <a href={d.fileUrl} target="_blank" rel="noreferrer" className="text-sm text-blue-600 hover:underline mt-1 inline-block">
+                        Open full size →
+                      </a>
+                    </div>
+                  </div>
+                ))}
+                {documents.filter((d) => d.docType === 'DIMENSION').length === 0 && (
+                  <p className="text-gray-500">No dimension drawings available.</p>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Downloads：规格书 / CAD / 证书 */}
+      {activeTab === 'downloads' && (
+        <div className="max-w-7xl mx-auto px-6 lg:px-8 py-12">
+          <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
+            <div className="p-6 lg:p-8">
+              <h3 className="text-lg font-bold text-gray-900 mb-6">Downloads</h3>
+              <ul className="divide-y divide-gray-100">
+                {documents.filter((d) => d.docType !== 'DIMENSION').map((d, i) => (
+                  <li key={d.id ?? i} className="flex items-center justify-between py-3">
+                    <div>
+                      <p className="text-sm font-semibold text-gray-900">
+                        {d.title}
+                        {d.version ? <span className="ml-2 text-xs text-gray-500">v{d.version}</span> : null}
+                        {d.language && d.language !== 'EN' ? <span className="ml-2 text-xs text-gray-500">{d.language}</span> : null}
+                      </p>
+                      <p className="text-xs text-gray-500 mt-0.5">
+                        {d.docType === 'DATASHEET' ? 'Datasheet' : d.docType === 'CAD' ? 'CAD Drawing' : 'Certificate'}
+                      </p>
+                    </div>
+                    <a href={d.fileUrl} target="_blank" rel="noreferrer" className="px-4 py-2 text-sm font-semibold text-blue-600 border border-blue-300 rounded-lg hover:bg-blue-50 transition-colors">
+                      Download
+                    </a>
+                  </li>
+                ))}
+                {documents.filter((d) => d.docType !== 'DIMENSION').length === 0 && (
+                  <li className="text-gray-500">No downloads available.</li>
+                )}
+              </ul>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Floating Inquiry Cart Button (Mobile) */}
       <Link
